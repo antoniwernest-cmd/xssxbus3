@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bee Bender City Bus</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --ink:#1b1f2a;
+      --muted:#5b6273;
+      --line:#d9dce6;
+      --accent:#2b59c3;
+
+      --pad:#eef1fb;
+
+      /* State colouring (does not reveal correctness) */
+      --selbg:#eef4ff;
+      --selline:#9fb2ff;
+
+      --okbg:#dcfce7;
+      --okline:#22c55e;
+
+      --errbg:#fff1f2;
+      --errline:#fecdd3;
+      --errink:#7f1d1d;
+
+      --warnbg:#fff7ed;
+      --warnline:#ffd8a8;
+      --warnink:#7a3d00;
+
+      /* HARD RULE phonics colours */
+      --blend:#006400;   /* dark green */
+      --rc:#4b0082;      /* dark purple */
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:"Century Gothic", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:var(--bg);
+      color:var(--ink);
+    }
+    .app{max-width:1180px;margin:0 auto;padding:16px}
+
+    .topbar{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px 14px 12px;
+      box-shadow:0 6px 20px rgba(0,0,0,.06);
+      position:sticky;
+      top:10px;
+      z-index:1200;
+    }
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .title{font-weight:900;font-size:18px}
+    .sub{color:var(--muted);font-size:13px;font-weight:900;margin-top:4px}
+
+    .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    select, input[type="date"], input[type="text"]{
+      padding:10px 10px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:#fff;
+      font-family:inherit;
+      font-size:14px;
+      min-width:220px;
+      font-weight:900;
+      cursor:pointer;
+      -webkit-appearance:menulist;
+      appearance:menulist;
+    }
+    input[type="text"]{cursor:text; min-width:180px}
+
+    .btn{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:12px;
+      padding:10px 12px;
+      font-family:inherit;
+      font-size:14px;
+      font-weight:900;
+      cursor:pointer;
+    }
+    .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+
+    .pill{
+      display:inline-flex;gap:8px;align-items:center;
+      padding:6px 10px;border-radius:999px;
+      background:#f0f3ff;border:1px solid #d6ddff;color:#1f2f6b;
+      font-size:12px;font-weight:900;white-space:nowrap;
+    }
+
+    .tabs{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .tabBtn{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:999px;
+      padding:8px 12px;
+      font-family:inherit;
+      font-size:13px;
+      font-weight:1000;
+      cursor:pointer;
+    }
+    .tabBtn.active{background:#f0f3ff;border-color:#9fb2ff;color:#1f2f6b}
+
+    .layout{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+    .contentCard{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px;
+      box-shadow:0 6px 20px rgba(0,0,0,.06);
+    }
+
+    .scrollArea{max-height:68vh;overflow:auto;padding-right:4px}
+    .scrollArea.locked{overflow:hidden}
+    .sectionTitle{margin:0 0 8px 0;font-size:22px;font-weight:1000}
+    .muted{color:var(--muted);font-weight:1000}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+    .story{font-size:21px;line-height:1.62;font-weight:1000}
+    .bulletBox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;margin-top:10px}
+    .quote{margin:8px 0;padding:10px 12px;border-left:6px solid #d6ddff;background:#f7f8ff;border-radius:12px;font-weight:1000;color:#2b3550;font-size:17px;line-height:1.35}
+
+    .qCard{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#fff}
+    .qText{font-weight:1000;margin:0 0 10px 0;font-size:16px}
+    .opts{display:grid;gap:8px}
+    .optBtn{
+      width:100%;
+      text-align:left;
+      padding:10px 10px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:#fff;
+      cursor:pointer;
+      font-family:inherit;
+      font-size:14px;
+      font-weight:1000;
+    }
+    .optBtn.selected{border-color:var(--selline);background:var(--selbg);}
+
+    .navRow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .notice{border:1px solid var(--warnline);background:var(--warnbg);padding:10px 12px;border-radius:14px;color:var(--warnink);font-weight:1000;font-size:13px}
+    .errorBox{background:var(--errbg);border:1px solid var(--errline);color:var(--errink);border-radius:16px;padding:14px;font-weight:1000;white-space:pre-wrap}
+
+    .token{
+      user-select:none;-webkit-user-select:none;
+      padding:8px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;
+      font-weight:1000;font-size:14px;display:inline-block;white-space:nowrap;
+      cursor:grab;touch-action:none;
+    }
+    .token:active{cursor:grabbing}
+
+    .sortWrap,.matchWrap{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+    .bankSticky{
+      position:sticky;top:0;z-index:800;
+      background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;
+    }
+    .bankZone{
+      min-height:92px;border-radius:14px;border:2px dashed #cfd5ea;padding:10px;background:#fff;
+      display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;
+    }
+
+    .zonesCard,.defsCard{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+    .zonesScroll,.defsScroll{
+      max-height:54vh;overflow:auto;padding-right:4px;border-radius:12px;
+      overscroll-behavior:contain;
+    }
+
+    .zone{
+      border:2px dashed #b9c1da;background:var(--pad);border-radius:14px;padding:10px;margin:10px 0;
+    }
+    .zoneHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+    .zoneTitle{font-weight:1100;font-size:14px}
+    .zoneHint{font-size:12px;font-weight:1000;color:var(--muted)}
+    .dropArea{
+      min-height:56px;border-radius:12px;border:2px dashed #b9c1da;background:#fff;padding:8px;
+      display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;
+    }
+
+    .matchPad{
+      border-radius:12px;border:2px dashed #b9c1da;background:var(--pad);padding:10px;
+      display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+      transition:background .12s ease,border-color .12s ease;
+      margin:10px 0;
+    }
+    .matchPad.filled{background:var(--okbg);border-color:var(--okline)}
+    .def{color:var(--muted);font-weight:1000;font-size:13px;line-height:1.25;flex:1}
+    .slot{
+      min-width:170px;min-height:42px;border-radius:12px;border:2px dashed #b9c1da;background:#fff;
+      display:flex;align-items:center;justify-content:center;padding:6px;flex:0 0 auto;
+    }
+
+    .glossGrid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+    .glossItem{border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px}
+    .glossWord{font-weight:1100}
+    .glossDef{margin-top:6px;color:var(--muted);font-weight:1000;line-height:1.35}
+
+    /* Overlay */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9999;padding:18px}
+    .overlay.show{display:flex}
+    .overlayCard{
+      width:min(680px,95vw);background:#fff;border-radius:22px;border:2px solid var(--line);
+      box-shadow:0 18px 50px rgba(0,0,0,.25);padding:18px;text-align:center;
+    }
+    .overlayTitle{font-size:30px;font-weight:1200;margin:6px 0 10px;color:#065f46}
+    .overlayMsg{font-size:16px;font-weight:1000;color:#1f2937;margin:0 0 12px;line-height:1.35}
+    .overlaySub{font-size:13px;font-weight:1000;color:var(--muted);margin:0 0 14px}
+    .overlayBar{height:10px;border-radius:999px;background:linear-gradient(90deg,#6ee7b7,#93c5fd);margin:12px 0 16px}
+    .overlayBtn{border-radius:14px;border:1px solid var(--line);background:#fff;padding:12px 14px;font-family:inherit;font-size:15px;font-weight:1200;cursor:pointer}
+    .overlayBtn.primary{background:var(--accent);border-color:transparent;color:#fff}
+
+    /* Pointer-drag ghost */
+    .dragGhost{
+      position:fixed;
+      left:0; top:0;
+      transform:translate(-9999px,-9999px);
+      z-index:10000;
+      pointer-events:none;
+      opacity:.95;
+      box-shadow:0 14px 40px rgba(0,0,0,.18);
+    }
+    .dragHighlight{outline:3px solid #9fb2ff; outline-offset:2px}
+
+    /* HARD RULE phonics colours */
+    .blendPart{color:var(--blend);font-weight:1200}
+    .rcPart{color:var(--rc);font-weight:1200}
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="row">
+        <div>
+          <div class="title">Bee Bender: Adventure on the City Bus</div>
+          <div class="sub">Tabs jump to pages. Score is not shown. You can always change your mind and move tokens.</div>
+        </div>
+
+        <div class="controls">
+          <span class="pill" id="pagePill">Page</span>
+
+          <input id="studentIdInput" type="text" placeholder="Student ID" aria-label="Student ID" />
+          <select id="treeNameSelect" aria-label="Tree Name">
+            <option value="">Tree Name choose</option>
+            <option>Apple</option><option>Ash</option><option>Birch</option><option>Cedar</option><option>Cherry</option>
+            <option>Chestnut</option><option>Dogwood</option><option>Elm</option><option>Fir</option><option>Hemlock</option>
+            <option>Hickory</option><option>Juniper</option><option>Maple</option><option>Oak</option><option>Pine</option>
+            <option>Poplar</option><option>Redwood</option><option>Spruce</option><option>Sycamore</option><option>Willow</option>
+          </select>
+
+          <input id="theDate" type="date" aria-label="Date" />
+          <button class="btn" id="resetBtn" type="button" title="Hold SHIFT to reset">Reset</button>
+          <button class="btn primary" id="submitBtn" type="button">Submit</button>
+        </div>
+      </div>
+
+      <div class="tabs" id="tabsBar" aria-label="Navigation tabs"></div>
+
+      <div class="sub" style="margin-top:10px">
+        Reset needs SHIFT and confirmation. Auto-scroll works while dragging.
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="contentCard">
+        <div class="scrollArea" id="scrollArea">
+          <div id="content"></div>
+        </div>
+
+        <div class="navRow">
+          <button class="btn" id="prevBtn" type="button">Back</button>
+          <button class="btn" id="nextBtn" type="button">Next</button>
+        </div>
+
+        <div class="divider"></div>
+        <div class="notice">This activity does not show a score. Teachers can still see results in Netlify submissions.</div>
+
+        <form name="bee-bender-bus-adventure" method="POST" data-netlify="true" hidden>
+          <input type="hidden" name="form-name" value="bee-bender-bus-adventure" />
+          <input type="hidden" name="student_id" id="f_student_id" />
+          <input type="hidden" name="tree_name" id="f_tree_name" />
+          <input type="hidden" name="date" id="f_date" />
+          <input type="hidden" name="page_index" id="f_page_index" />
+          <input type="hidden" name="percent_hidden" id="f_percent_hidden" />
+
+          <input type="hidden" name="mcq01_student" id="mcq01_student" /><input type="hidden" name="mcq01_correct" id="mcq01_correct" /><input type="hidden" name="mcq01_result" id="mcq01_result" />
+<input type="hidden" name="mcq02_student" id="mcq02_student" /><input type="hidden" name="mcq02_correct" id="mcq02_correct" /><input type="hidden" name="mcq02_result" id="mcq02_result" />
+<input type="hidden" name="mcq03_student" id="mcq03_student" /><input type="hidden" name="mcq03_correct" id="mcq03_correct" /><input type="hidden" name="mcq03_result" id="mcq03_result" />
+<input type="hidden" name="mcq04_student" id="mcq04_student" /><input type="hidden" name="mcq04_correct" id="mcq04_correct" /><input type="hidden" name="mcq04_result" id="mcq04_result" />
+<input type="hidden" name="mcq05_student" id="mcq05_student" /><input type="hidden" name="mcq05_correct" id="mcq05_correct" /><input type="hidden" name="mcq05_result" id="mcq05_result" />
+<input type="hidden" name="mcq06_student" id="mcq06_student" /><input type="hidden" name="mcq06_correct" id="mcq06_correct" /><input type="hidden" name="mcq06_result" id="mcq06_result" />
+<input type="hidden" name="mcq07_student" id="mcq07_student" /><input type="hidden" name="mcq07_correct" id="mcq07_correct" /><input type="hidden" name="mcq07_result" id="mcq07_result" />
+<input type="hidden" name="mcq08_student" id="mcq08_student" /><input type="hidden" name="mcq08_correct" id="mcq08_correct" /><input type="hidden" name="mcq08_result" id="mcq08_result" />
+<input type="hidden" name="mcq09_student" id="mcq09_student" /><input type="hidden" name="mcq09_correct" id="mcq09_correct" /><input type="hidden" name="mcq09_result" id="mcq09_result" />
+<input type="hidden" name="mcq10_student" id="mcq10_student" /><input type="hidden" name="mcq10_correct" id="mcq10_correct" /><input type="hidden" name="mcq10_result" id="mcq10_result" />
+<input type="hidden" name="mcq11_student" id="mcq11_student" /><input type="hidden" name="mcq11_correct" id="mcq11_correct" /><input type="hidden" name="mcq11_result" id="mcq11_result" />
+<input type="hidden" name="mcq12_student" id="mcq12_student" /><input type="hidden" name="mcq12_correct" id="mcq12_correct" /><input type="hidden" name="mcq12_result" id="mcq12_result" />
+<input type="hidden" name="mcq13_student" id="mcq13_student" /><input type="hidden" name="mcq13_correct" id="mcq13_correct" /><input type="hidden" name="mcq13_result" id="mcq13_result" />
+<input type="hidden" name="mcq14_student" id="mcq14_student" /><input type="hidden" name="mcq14_correct" id="mcq14_correct" /><input type="hidden" name="mcq14_result" id="mcq14_result" />
+<input type="hidden" name="mcq15_student" id="mcq15_student" /><input type="hidden" name="mcq15_correct" id="mcq15_correct" /><input type="hidden" name="mcq15_result" id="mcq15_result" />
+
+          <input type="hidden" name="sort01_student" id="sort01_student" /><input type="hidden" name="sort01_correct" id="sort01_correct" /><input type="hidden" name="sort01_result" id="sort01_result" />
+<input type="hidden" name="sort02_student" id="sort02_student" /><input type="hidden" name="sort02_correct" id="sort02_correct" /><input type="hidden" name="sort02_result" id="sort02_result" />
+<input type="hidden" name="sort03_student" id="sort03_student" /><input type="hidden" name="sort03_correct" id="sort03_correct" /><input type="hidden" name="sort03_result" id="sort03_result" />
+<input type="hidden" name="sort04_student" id="sort04_student" /><input type="hidden" name="sort04_correct" id="sort04_correct" /><input type="hidden" name="sort04_result" id="sort04_result" />
+<input type="hidden" name="sort05_student" id="sort05_student" /><input type="hidden" name="sort05_correct" id="sort05_correct" /><input type="hidden" name="sort05_result" id="sort05_result" />
+<input type="hidden" name="sort06_student" id="sort06_student" /><input type="hidden" name="sort06_correct" id="sort06_correct" /><input type="hidden" name="sort06_result" id="sort06_result" />
+<input type="hidden" name="sort07_student" id="sort07_student" /><input type="hidden" name="sort07_correct" id="sort07_correct" /><input type="hidden" name="sort07_result" id="sort07_result" />
+<input type="hidden" name="sort08_student" id="sort08_student" /><input type="hidden" name="sort08_correct" id="sort08_correct" /><input type="hidden" name="sort08_result" id="sort08_result" />
+<input type="hidden" name="sort09_student" id="sort09_student" /><input type="hidden" name="sort09_correct" id="sort09_correct" /><input type="hidden" name="sort09_result" id="sort09_result" />
+<input type="hidden" name="sort10_student" id="sort10_student" /><input type="hidden" name="sort10_correct" id="sort10_correct" /><input type="hidden" name="sort10_result" id="sort10_result" />
+
+          <input type="hidden" name="match01_student" id="match01_student" /><input type="hidden" name="match01_correct" id="match01_correct" /><input type="hidden" name="match01_result" id="match01_result" />
+<input type="hidden" name="match02_student" id="match02_student" /><input type="hidden" name="match02_correct" id="match02_correct" /><input type="hidden" name="match02_result" id="match02_result" />
+<input type="hidden" name="match03_student" id="match03_student" /><input type="hidden" name="match03_correct" id="match03_correct" /><input type="hidden" name="match03_result" id="match03_result" />
+<input type="hidden" name="match04_student" id="match04_student" /><input type="hidden" name="match04_correct" id="match04_correct" /><input type="hidden" name="match04_result" id="match04_result" />
+<input type="hidden" name="match05_student" id="match05_student" /><input type="hidden" name="match05_correct" id="match05_correct" /><input type="hidden" name="match05_result" id="match05_result" />
+<input type="hidden" name="match06_student" id="match06_student" /><input type="hidden" name="match06_correct" id="match06_correct" /><input type="hidden" name="match06_result" id="match06_result" />
+<input type="hidden" name="match07_student" id="match07_student" /><input type="hidden" name="match07_correct" id="match07_correct" /><input type="hidden" name="match07_result" id="match07_result" />
+<input type="hidden" name="match08_student" id="match08_student" /><input type="hidden" name="match08_correct" id="match08_correct" /><input type="hidden" name="match08_result" id="match08_result" />
+<input type="hidden" name="match09_student" id="match09_student" /><input type="hidden" name="match09_correct" id="match09_correct" /><input type="hidden" name="match09_result" id="match09_result" />
+<input type="hidden" name="match10_student" id="match10_student" /><input type="hidden" name="match10_correct" id="match10_correct" /><input type="hidden" name="match10_result" id="match10_result" />
+<input type="hidden" name="match11_student" id="match11_student" /><input type="hidden" name="match11_correct" id="match11_correct" /><input type="hidden" name="match11_result" id="match11_result" />
+<input type="hidden" name="match12_student" id="match12_student" /><input type="hidden" name="match12_correct" id="match12_correct" /><input type="hidden" name="match12_result" id="match12_result" />
+<input type="hidden" name="match13_student" id="match13_student" /><input type="hidden" name="match13_correct" id="match13_correct" /><input type="hidden" name="match13_result" id="match13_result" />
+<input type="hidden" name="match14_student" id="match14_student" /><input type="hidden" name="match14_correct" id="match14_correct" /><input type="hidden" name="match14_result" id="match14_result" />
+<input type="hidden" name="match15_student" id="match15_student" /><input type="hidden" name="match15_correct" id="match15_correct" /><input type="hidden" name="match15_result" id="match15_result" />
+<input type="hidden" name="match16_student" id="match16_student" /><input type="hidden" name="match16_correct" id="match16_correct" /><input type="hidden" name="match16_result" id="match16_result" />
+<input type="hidden" name="match17_student" id="match17_student" /><input type="hidden" name="match17_correct" id="match17_correct" /><input type="hidden" name="match17_result" id="match17_result" />
+<input type="hidden" name="match18_student" id="match18_student" /><input type="hidden" name="match18_correct" id="match18_correct" /><input type="hidden" name="match18_result" id="match18_result" />
+<input type="hidden" name="match19_student" id="match19_student" /><input type="hidden" name="match19_correct" id="match19_correct" /><input type="hidden" name="match19_result" id="match19_result" />
+<input type="hidden" name="match20_student" id="match20_student" /><input type="hidden" name="match20_correct" id="match20_correct" /><input type="hidden" name="match20_result" id="match20_result" />
+<input type="hidden" name="match21_student" id="match21_student" /><input type="hidden" name="match21_correct" id="match21_correct" /><input type="hidden" name="match21_result" id="match21_result" />
+<input type="hidden" name="match22_student" id="match22_student" /><input type="hidden" name="match22_correct" id="match22_correct" /><input type="hidden" name="match22_result" id="match22_result" />
+<input type="hidden" name="match23_student" id="match23_student" /><input type="hidden" name="match23_correct" id="match23_correct" /><input type="hidden" name="match23_result" id="match23_result" />
+<input type="hidden" name="match24_student" id="match24_student" /><input type="hidden" name="match24_correct" id="match24_correct" /><input type="hidden" name="match24_result" id="match24_result" />
+<input type="hidden" name="match25_student" id="match25_student" /><input type="hidden" name="match25_correct" id="match25_correct" /><input type="hidden" name="match25_result" id="match25_result" />
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="submitOverlay" aria-live="polite">
+    <div class="overlayCard">
+      <div style="font-size:34px;font-weight:1200;">✅</div>
+      <div class="overlayTitle" id="overlayTitle">Submitted</div>
+      <div class="overlayMsg" id="overlayMsg">Your work has been submitted.</div>
+      <div class="overlaySub" id="overlaySub">You may close this page now.</div>
+      <div class="overlayBar"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button class="overlayBtn" id="overlayCloseBtn" type="button">Close</button>
+        <button class="overlayBtn primary" id="overlayOkBtn" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dragGhost" class="dragGhost"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "bee_bender_city_bus_phonics_v1";
+
+  function clamp(n,a,b){ return Math.max(a, Math.min(b,n)); }
+
+  function esc(s){
+    var str = String(s);
+    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  // HARD RULE: blends in dark green, r-controlled in dark purple
+  // This applies everywhere text is rendered. It does NOT show correct answers.
+  function markPhonics(escapedText){
+    // escapedText must NOT contain HTML tags. We will insert tags safely using placeholders
+    var s = String(escapedText);
+
+    // Placeholders (use non-printing control chars to avoid matching blend/rc patterns)
+    var B1 = "\u0001", B2 = "\u0002"; // blend wrapper
+    var R1 = "\u0003", R2 = "\u0004"; // r-controlled wrapper
+
+    // Mark r-controlled vowel chunks first (ar, er, ir, or, ur)
+    s = s.replace(/(ar|er|ir|or|ur)/gi, function(m){
+      return R1 + m + R2;
+    });
+
+    // Mark consonant blends at the start of words (longest first)
+    s = s.replace(/\b(str|scr|spl|spr|squ|thr|bl|br|ch|cl|cr|dr|fl|fr|gl|gr|pl|pr|sc|sk|sl|sm|sn|sp|st|sw|th|tr|wh|wr)(?=[A-Za-z])/gi,
+      function(m){
+        return B1 + m + B2;
+      }
+    );
+
+    // Convert placeholders to HTML spans (no further regex passes that could touch tags)
+    s = s.replace(new RegExp(B1 + "([\\s\\S]*?)" + B2, "g"), '<span class="blendPart">$1</span>');
+    s = s.replace(new RegExp(R1 + "([\\s\\S]*?)" + R2, "g"), '<span class="rcPart">$1</span>');
+
+    return s;
+  }
+
+
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return null;
+      return JSON.parse(raw);
+    }catch(e){ return null; }
+  }
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  var pages = [
+    {
+      type:"intro", tab:"Intro", title:"Introduction",
+      blurb:[
+        "Peter and Luna needed to take the city bus across town to return a library book before closing time.",
+        "They had looked at the route the night before, but the city always felt different once they were inside it.",
+        "Tall buildings, busy streets, and moving traffic made everything feel faster.",
+        "As they boarded the bus, Luna said, If something feels off, we stop and think.",
+        "Peter nodded. He knew this trip would test them."
+      ],
+      headings:[
+        "Section 1 - The Doors Will Not Open",
+        "Section 2 - The Wrong Bus",
+        "Section 3 - The Route Change Detour",
+        "Section 4 - The Loose Balloon",
+        "Section 5 - The Traffic Jam"
+      ],
+      note:"This page has no activity."
+    },
+
+    {
+      type:"section", tab:"Section 1",
+      heading:"Section 1 - The Doors Will Not Open",
+      helper:"Mr. Patel the bus driver",
+      story:[
+        "The bus stopped at the corner of King Street and Maple Avenue. Outside, people waited near a bakery with a bright red awning, and cars rolled past a row of brick buildings.",
+        "Inside the bus, passengers stood and reached for the door. Peter stepped forward and paused. The doors did not open.",
+        "Peter whispered, Did the bus break. He wondered if the driver had not seen the stop or if a button had not been pressed.",
+        "Luna scanned the front of the bus. Maybe the door sensor is blocked, she said. Or maybe the driver does not know yet.",
+        "They thought about their choices. They could wait and hope, or they could speak up."
+      ],
+      dialogue:[
+        "Character: Peter and Luna, with Mr. Patel",
+        "Problem: The doors would not open at the stop.",
+        "Feeling: Peter felt nervous and stuck. Luna felt alert and ready to help.",
+        "Wondering about the cause: They wondered if the driver missed the stop, if a button was not pressed, or if the door sensor was blocked.",
+        "Solution with details: Luna talked to the driver and followed his clear steps so everyone could exit safely.",
+        "Dialogue: What should we do next"
+      ],
+      steps:[
+        "Luna said, I think we should tell the driver.",
+        "She walked forward and spoke to Mr. Patel, the bus driver.",
+        "Mr. Patel checked the control panel and explained the door sensor can stick when people stand too close.",
+        "He asked everyone to step back so the sensor could see clearly.",
+        "He reset the door system carefully.",
+        "The doors opened, and passengers stepped out in an orderly way.",
+        "Peter said quietly, Talking it through helped."
+      ],
+      lesson:"Why they stayed calm and alert: They stayed calm so they could think clearly, speak politely, and follow safe bus rules instead of pushing or rushing.",
+      mcq:[
+        { q:"What was the problem at King Street and Maple Avenue?", options:["The doors did not open","The bus ran out of gas","The seats were missing","The bus was empty"], answer:"The doors did not open" },
+        { q:"What did Luna think might be causing the problem?", options:["A blocked door sensor","A broken wheel","A lost ticket","A flat tire"], answer:"A blocked door sensor" },
+        { q:"What did Mr. Patel ask people to do?", options:["Step back from the doors","Yell louder","Jump off","Sit down forever"], answer:"Step back from the doors" }
+      ]
+    },
+
+    {
+      type:"section", tab:"Section 2",
+      heading:"Section 2 - The Wrong Bus",
+      helper:"Ms. Lopez the passenger",
+      story:[
+        "As the bus moved along Maple Avenue, Luna watched the signs pass by. She expected to see Oak Street, but instead the bus crossed Pine Road, lined with car shops and tall fences.",
+        "Peter noticed too. This does not look like the plan, he said. He remembered the map showed a park near Oak Street, not repair garages.",
+        "Luna thought carefully. Either the route changed, she said, or we boarded the wrong bus with the same colour but a different number.",
+        "They talked through their options. We could stay on and hope, Peter said. Or we could check now before we go farther, Luna replied.",
+        "They chose to check instead of guessing."
+      ],
+      dialogue:[
+        "Character: Peter and Luna, with Ms. Lopez",
+        "Problem: They were on the wrong bus line.",
+        "Feeling: Peter felt embarrassed and worried about time. Luna felt focused and determined.",
+        "Wondering about the cause: They wondered if the route changed or if they boarded a bus with a similar colour line but different number.",
+        "Solution with details: They checked the route sign, asked a passenger for help, got off safely, crossed carefully, and boarded the correct bus.",
+        "Dialogue: Are we on the right bus"
+      ],
+      steps:[
+        "A passenger named Ms. Lopez pointed to the route sign above the seats.",
+        "She explained this bus shared the same colour line but served a different neighbourhood.",
+        "You need the one across the street, she said.",
+        "Peter took a steady breath and said, Okay. We fix it now.",
+        "They got off at the next stop, waited for the walk signal, and crossed Pine Road carefully.",
+        "They watched turning cars and stayed together, then found the correct bus stop."
+      ],
+      lesson:"Why they stayed calm and alert: They stayed calm so they could notice clues, ask for help kindly, and cross the street safely without rushing.",
+      mcq:[
+        { q:"Which street made them realize something was wrong?", options:["Pine Road","Library Street","River Road","Garden Lane"], answer:"Pine Road" },
+        { q:"What clue helped them confirm the problem?", options:["The route sign above the seats","A loud horn","A rainy window","A snack wrapper"], answer:"The route sign above the seats" },
+        { q:"What did Ms. Lopez tell them to do?", options:["Take the bus across the street","Stay on forever","Hide behind the seats","Call a taxi"], answer:"Take the bus across the street" }
+      ]
+    },
+
+    {
+      type:"section", tab:"Section 3",
+      heading:"Section 3 - The Route Change Detour",
+      helper:"Jamal the student",
+      story:[
+        "After boarding the correct bus, the ride felt smoother. Trees lined Oak Street, and a small park with swings and benches appeared outside the window.",
+        "Then the bus turned suddenly onto Cedar Lane, a narrow street with orange cones and construction signs. Peter’s stomach tightened. Why did we turn, he asked.",
+        "Luna studied the signs. This might be a detour, she said. A detour is when a bus takes a different road because the regular one is blocked.",
+        "They thought through what that meant. If it is a detour, Peter said, we might still get there, just slower. But if it is a permanent change, Luna added, we need to know where to get off.",
+        "They looked carefully for familiar landmarks so they would not miss the return turn."
+      ],
+      dialogue:[
+        "Character: Peter and Luna, with Jamal",
+        "Problem: The bus took an unexpected turn because of a detour.",
+        "Feeling: Peter felt uneasy and confused. Luna felt cautious but ready to investigate.",
+        "Wondering about the cause: They wondered if road work closed Oak Street, if there was an accident, or if the route changed for the day.",
+        "Solution with details: They learned what a detour is, asked a student who knew the area, watched signs, counted stops, and tracked landmarks until the bus looped back.",
+        "Dialogue: What does detour mean"
+      ],
+      steps:[
+        "A student named Jamal explained that road work closed part of Oak Street for the week.",
+        "He said the bus would loop back after Cedar Lane.",
+        "Peter said, Okay, so we are not lost. We are just taking a longer path.",
+        "Luna stayed calm and alert because they needed to watch for familiar landmarks and not miss the return turn.",
+        "Peter counted stops quietly. Luna checked street signs at each corner.",
+        "When they saw Oak Street again, both nodded and relaxed their shoulders."
+      ],
+      lesson:"Why they stayed calm and alert: They needed to stay calm to notice landmarks, track time, and make sure they did not miss the library area during the detour.",
+      mcq:[
+        { q:"What is a detour?", options:["A different route because the regular road is blocked","A snack break","A ticket machine","A bus stop bench"], answer:"A different route because the regular road is blocked" },
+        { q:"What street did the bus turn onto during the detour?", options:["Cedar Lane","Pine Road","Lake Street","Snow Road"], answer:"Cedar Lane" },
+        { q:"What did Peter and Luna do to stay on track?", options:["Count stops and watch landmarks","Close their eyes","Sing loudly","Ask to drive"], answer:"Count stops and watch landmarks" }
+      ]
+    },
+
+    {
+      type:"section", tab:"Section 4",
+      heading:"Section 4 - The Loose Balloon",
+      helper:"Ella the child",
+      story:[
+        "The bus stopped near Elm Park, where tall trees and a playground came into view. New passengers boarded, including a child named Ella holding a bright balloon.",
+        "When the bus moved again, the balloon slipped free and floated toward the front. It bobbed in the air and drifted right into Peter’s view.",
+        "Peter leaned to see the stop sign near the park, but the balloon blocked his view. I cannot see where we are, he said.",
+        "Luna thought about why this mattered. If we miss our stop near the library, we will have to backtrack, she said.",
+        "They talked through solutions. We could guess, Peter said. That could make it worse, Luna replied. Let us fix what is in the way."
+      ],
+      dialogue:[
+        "Character: Peter and Luna, with Ella",
+        "Problem: A loose balloon blocked the view of signs and landmarks.",
+        "Feeling: Peter felt frustrated and rushed. Luna felt careful and responsible.",
+        "Wondering about the cause: They wondered if the balloon string was not tied well, or if the bus movement loosened her grip.",
+        "Solution with details: Luna calmly caught the balloon, helped Ella tie it securely, checked the view, and confirmed the park sign again.",
+        "Dialogue: Can we help you with your balloon"
+      ],
+      steps:[
+        "Luna gently reached up and caught the balloon without pulling it hard.",
+        "She said to Ella, Let us make a strong knot so it stays safe.",
+        "Ella held the string while Luna tied it tightly and tucked the end so it would not slip.",
+        "The view cleared, and the Elm Park sign was visible again.",
+        "Peter said, Thanks. Now I can watch for Library Street."
+      ],
+      lesson:"Why they stayed calm and alert: They stayed calm so they could solve the small problem quickly and keep tracking their stop without upsetting Ella.",
+      mcq:[
+        { q:"Where did the balloon problem happen?", options:["Near Elm Park","At the airport","In a tunnel","On a boat"], answer:"Near Elm Park" },
+        { q:"Why was the balloon a problem?", options:["It blocked the view of signs","It was too loud","It broke the seat","It stopped the bus"], answer:"It blocked the view of signs" },
+        { q:"What did Luna do?", options:["Caught it and helped tie it","Popped it","Ignored it","Threw it out"], answer:"Caught it and helped tie it" }
+      ]
+    },
+
+    {
+      type:"section", tab:"Section 5",
+      heading:"Section 5 - The Traffic Jam",
+      helper:"Officer Singh",
+      story:[
+        "Near Library Street, the bus slowed and then stopped completely. Cars filled every lane. Delivery trucks blocked the curb, and horns sounded in the distance.",
+        "Peter checked the time. Why are we not moving, he asked. Luna looked ahead. Traffic jam, she said. Too many cars and no space to move.",
+        "Peter felt tense. We could panic, he said, but that will not change anything. Luna nodded. Or we could get ready.",
+        "Ready for what, Peter asked. Ready to act the moment we can, Luna said. Ready to pull the stop cord, move to the door, and exit quickly when traffic clears.",
+        "Outside, Officer Singh directed cars and cleared the intersection. As the bus rolled forward, Luna pulled the cord."
+      ],
+      dialogue:[
+        "Character: Peter and Luna, with Officer Singh",
+        "Problem: A traffic jam stopped the bus near the library area.",
+        "Feeling: Peter felt anxious about closing time. Luna felt steady and practical.",
+        "Wondering about the cause: They wondered if an accident happened, if delivery trucks blocked the lane, or if a traffic light was stuck.",
+        "Solution with details: They stayed calm, made a quick plan, moved near the door safely, watched for the right stop, and stepped off as soon as the bus could reach it.",
+        "Dialogue: We could panic or we could get ready"
+      ],
+      steps:[
+        "Luna said, We do not rush now. We prepare.",
+        "Peter held the library book tightly so it would not fall.",
+        "They moved to the door area without pushing, leaving space for others.",
+        "Officer Singh waved cars through and cleared the intersection.",
+        "When the bus rolled forward, Luna pulled the stop cord at the right time.",
+        "They stepped off, walked past tall glass buildings, and reached the library just before closing."
+      ],
+      lesson:"Why they stayed calm and alert: They stayed calm so they could make a plan and move safely. They stayed alert so they could exit at the right stop quickly.",
+      mcq:[
+        { q:"What is a traffic jam?", options:["Too many cars and no space to move","A quiet park","A bus schedule","A bicycle lane"], answer:"Too many cars and no space to move" },
+        { q:"What did Luna mean by get ready?", options:["Be ready to pull the cord and exit quickly","Go to sleep","Hide under the seat","Start running"], answer:"Be ready to pull the cord and exit quickly" },
+        { q:"Who helped clear the intersection?", options:["Officer Singh","A dog","A chef","A swimmer"], answer:"Officer Singh" }
+      ]
+    },
+
+    { type:"glossary", tab:"Glossary", title:"Glossary for City Bus Words" },
+
+    {
+      type:"sort", tab:"Sort",
+      title:"Sort the Section Problem",
+      intro:"Drag each token into the correct section zone. You can move tokens between zones or back to the bank.",
+      zones:[
+        { id:"z1", name:"Section 1 Doors", hint:"A door problem at the stop" },
+        { id:"z2", name:"Section 2 Wrong Bus", hint:"A route or bus choice problem" },
+        { id:"z3", name:"Section 3 Detour", hint:"A route change problem" },
+        { id:"z4", name:"Section 4 Balloon", hint:"A view is blocked problem" },
+        { id:"z5", name:"Section 5 Traffic", hint:"A slow and stuck problem" }
+      ],
+      tokens:[
+        { id:"st1", text:"Door sensor stuck", correctZone:"Section 1 Doors" },
+        { id:"st2", text:"Step back to open", correctZone:"Section 1 Doors" },
+        { id:"st3", text:"Same colour line", correctZone:"Section 2 Wrong Bus" },
+        { id:"st4", text:"Check route sign", correctZone:"Section 2 Wrong Bus" },
+        { id:"st5", text:"Construction cones", correctZone:"Section 3 Detour" },
+        { id:"st6", text:"Detour means reroute", correctZone:"Section 3 Detour" },
+        { id:"st7", text:"Balloon blocks view", correctZone:"Section 4 Balloon" },
+        { id:"st8", text:"Tie a strong knot", correctZone:"Section 4 Balloon" },
+        { id:"st9", text:"Too many cars", correctZone:"Section 5 Traffic" },
+        { id:"st10", text:"Get ready to exit", correctZone:"Section 5 Traffic" }
+      ]
+    },
+
+    {
+      type:"match", tab:"Match",
+      title:"Match the Word and Meaning",
+      intro:"Drag each word into the correct definition row. A filled row turns green. You can change your mind anytime.",
+      pairs:[
+        ["route","The path a bus takes"],
+        ["stop","A place where a bus picks up or drops off"],
+        ["driver","The person who drives the bus"],
+        ["sensor","A part that notices movement and helps a door work"],
+        ["signal","A sign or light that tells what to do"],
+        ["landmark","A place you recognize to help you know where you are"],
+        ["detour","A different road because the normal road is blocked"],
+        ["construction","Work being done on a road or building"],
+        ["intersection","A place where roads cross"],
+        ["traffic","Cars and buses moving on roads"],
+        ["traffic jam","Too many cars so vehicles cannot move"],
+        ["cord","A rope you pull to tell the bus to stop"],
+        ["plan","A set of steps you decide to follow"],
+        ["option","A choice you can pick"],
+        ["calm","Not panicking so you can think"],
+        ["alert","Watching carefully for what you need"],
+        ["embarrassed","Feeling shy because of a mistake"],
+        ["relieved","Feeling better because a worry is smaller"],
+        ["solve","To fix a problem"],
+        ["cause","The reason something happens"],
+        ["solution","A way to fix a problem"],
+        ["neighbourhood","An area in a city where people live"],
+        ["passenger","A person riding on the bus"],
+        ["safe","Not in danger"],
+        ["backtrack","To go back the way you came"]
+      ]
+    }
+  ];
+
+  var TOTAL = pages.length;
+
+  function defaultState(){
+    var d0 = new Date();
+    return {
+      pageIndex: 0,
+      studentId: "",
+      treeName: "",
+      date: d0.toISOString().slice(0,10),
+      mcqChoice: {},
+      sortLoc: {},
+      matchLoc: {}
+    };
+  }
+
+  var state = loadState() || defaultState();
+  if(!state.mcqChoice) state.mcqChoice = {};
+  if(!state.sortLoc) state.sortLoc = {};
+  if(!state.matchLoc) state.matchLoc = {};
+  state.pageIndex = clamp(Number(state.pageIndex || 0), 0, TOTAL - 1);
+
+  var elContent = document.getElementById("content");
+  var elPagePill = document.getElementById("pagePill");
+  var elTabsBar = document.getElementById("tabsBar");
+  var elScrollArea = document.getElementById("scrollArea");
+
+  var btnPrev = document.getElementById("prevBtn");
+  var btnNext = document.getElementById("nextBtn");
+  var btnReset = document.getElementById("resetBtn");
+  var btnSubmit = document.getElementById("submitBtn");
+
+  var inpStudent = document.getElementById("studentIdInput");
+  var selTree = document.getElementById("treeNameSelect");
+  var inpDate = document.getElementById("theDate");
+
+  var overlay = document.getElementById("submitOverlay");
+  var overlayTitle = document.getElementById("overlayTitle");
+  var overlayMsg = document.getElementById("overlayMsg");
+  var overlaySub = document.getElementById("overlaySub");
+  var overlayCloseBtn = document.getElementById("overlayCloseBtn");
+  var overlayOkBtn = document.getElementById("overlayOkBtn");
+
+  function showOverlay(mode){
+    overlay.classList.add("show");
+    if(mode === "sending"){
+      overlayTitle.textContent = "Submitting";
+      overlayMsg.textContent = "Sending your work now.";
+      overlaySub.textContent = "Please wait...";
+    }else if(mode === "success"){
+      overlayTitle.textContent = "Submitted";
+      overlayMsg.textContent = "Your work has been submitted.";
+      overlaySub.textContent = "You may close this page now.";
+    }else{
+      overlayTitle.textContent = "Not Submitted";
+      overlayMsg.textContent = "Your work did not submit. Please reload and try again.";
+      overlaySub.textContent = "Confirm the form is detected in Netlify.";
+    }
+  }
+  function hideOverlay(){ overlay.classList.remove("show"); }
+  overlayCloseBtn.addEventListener("click", hideOverlay);
+  overlayOkBtn.addEventListener("click", hideOverlay);
+
+  // Pointer drag engine with auto-scroll
+  var ghost = document.getElementById("dragGhost");
+  var drag = { active:false, tokenEl:null, tokenId:"", pointerId:null, offsetX:0, offsetY:0 };
+
+  function addHighlight(el){ if(el) el.classList.add("dragHighlight"); }
+  function removeHighlights(){
+    var marked = document.querySelectorAll(".dragHighlight");
+    for(var i=0;i<marked.length;i++) marked[i].classList.remove("dragHighlight");
+  }
+  function getDropTarget(clientX, clientY){
+    var el = document.elementFromPoint(clientX, clientY);
+    while(el){
+      if(el && el.dataset && el.dataset.dropType) return el;
+      el = el.parentElement;
+    }
+    return null;
+  }
+  function moveGhost(clientX, clientY){
+    ghost.style.transform = "translate(" + (clientX - drag.offsetX) + "px," + (clientY - drag.offsetY) + "px)";
+  }
+  function lockScrollWhileDragging(lock){
+    if(lock) elScrollArea.classList.add("locked");
+    else elScrollArea.classList.remove("locked");
+  }
+  function autoScrollDuringDrag(clientY){
+    if(!drag.active) return;
+
+    var sa = elScrollArea;
+    var r = sa.getBoundingClientRect();
+    var edge = 70;
+    var speed = 18;
+
+    if(clientY < r.top + edge) sa.scrollTop = sa.scrollTop - speed;
+    else if(clientY > r.bottom - edge) sa.scrollTop = sa.scrollTop + speed;
+
+    var inner = document.querySelector(".zonesScroll, .defsScroll");
+    if(inner){
+      var ir = inner.getBoundingClientRect();
+      if(clientY < ir.top + edge) inner.scrollTop = inner.scrollTop - speed;
+      else if(clientY > ir.bottom - edge) inner.scrollTop = inner.scrollTop + speed;
+    }
+  }
+
+  function beginDrag(tokenEl, tokenId, e){
+    drag.active = true;
+    drag.tokenEl = tokenEl;
+    drag.tokenId = tokenId;
+    drag.pointerId = e.pointerId;
+
+    var rect = tokenEl.getBoundingClientRect();
+    drag.offsetX = e.clientX - rect.left;
+    drag.offsetY = e.clientY - rect.top;
+
+    ghost.innerHTML = tokenEl.outerHTML;
+    ghost.style.width = rect.width + "px";
+    ghost.style.height = rect.height + "px";
+
+    tokenEl.style.visibility = "hidden";
+    lockScrollWhileDragging(true);
+    moveGhost(e.clientX, e.clientY);
+    removeHighlights();
+  }
+
+  function endDrag(){
+    if(!drag.active) return;
+    if(drag.tokenEl) drag.tokenEl.style.visibility = "visible";
+    ghost.style.transform = "translate(-9999px,-9999px)";
+    ghost.innerHTML = "";
+    removeHighlights();
+    lockScrollWhileDragging(false);
+    drag.active = false;
+    drag.tokenEl = null;
+    drag.tokenId = "";
+    drag.pointerId = null;
+  }
+
+  function makeToken(tokenId, label){
+    var el = document.createElement("div");
+    el.className = "token";
+    el.innerHTML = markPhonics(esc(label));
+    el.dataset.tokenId = tokenId;
+
+    el.addEventListener("pointerdown", function(e){
+      if(e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      el.setPointerCapture(e.pointerId);
+      beginDrag(el, tokenId, e);
+    });
+
+    el.addEventListener("pointermove", function(e){
+      if(!drag.active || drag.pointerId !== e.pointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      moveGhost(e.clientX, e.clientY);
+      var tgt = getDropTarget(e.clientX, e.clientY);
+      removeHighlights();
+      addHighlight(tgt);
+      autoScrollDuringDrag(e.clientY);
+    });
+
+    el.addEventListener("pointerup", function(e){
+      if(!drag.active || drag.pointerId !== e.pointerId) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var tgt = getDropTarget(e.clientX, e.clientY);
+      if(tgt) handleDrop(drag.tokenId, tgt);
+      endDrag();
+      saveState();
+      render(false);
+    });
+
+    el.addEventListener("pointercancel", function(){ endDrag(); });
+    return el;
+  }
+
+  function setError(msg){
+    elContent.innerHTML = '<div class="errorBox">' + esc(msg) + "</div>";
+  }
+
+  function renderTabs(){
+    elTabsBar.innerHTML = "";
+    for(var i=0;i<pages.length;i++){
+      var p = pages[i];
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tabBtn" + (i === state.pageIndex ? " active" : "");
+      btn.textContent = p.tab || ("Page " + String(i+1));
+      (function(index){
+        btn.addEventListener("click", function(){ goToPage(index); });
+      })(i);
+      elTabsBar.appendChild(btn);
+    }
+  }
+
+  function goToPage(index){
+    state.pageIndex = clamp(Number(index), 0, TOTAL - 1);
+    saveState();
+    render(true);
+    try{ elScrollArea.scrollTop = 0; }catch(e){}
+  }
+
+  function renderIntro(page){
+    var html = "";
+    html += '<h2 class="sectionTitle">' + markPhonics(esc(page.title)) + '</h2>';
+    html += '<div class="muted">' + markPhonics(esc(page.note)) + '</div>';
+    html += '<div class="divider"></div>';
+    html += '<div class="story">';
+    for(var i=0;i<page.blurb.length;i++){
+      html += '<p style="margin:0 0 10px 0;">' + markPhonics(esc(page.blurb[i])) + '</p>';
+    }
+    html += '</div>';
+    html += '<div class="bulletBox">';
+    html += '<div style="margin-bottom:6px;"><strong>' + markPhonics(esc("Story sections:")) + '</strong></div>';
+    html += '<ol style="margin:0 0 0 18px;">';
+    for(var h=0;h<page.headings.length;h++){
+      html += '<li>' + markPhonics(esc(page.headings[h])) + '</li>';
+    }
+    html += '</ol></div>';
+    elContent.innerHTML = html;
+  }
+
+  function renderMCQ(sectionIndex, mcqs){
+    var html = "";
+    for(var i=0;i<mcqs.length;i++){
+      var qObj = mcqs[i];
+      var qGlobalIndex = sectionIndex * 3 + i + 1; // 1..15
+      var qKey = "mcq" + String(qGlobalIndex).padStart(2,"0");
+      html += '<div class="qCard">';
+      html += '<div class="qText">' + markPhonics(esc(qObj.q)) + '</div>';
+      html += '<div class="opts">';
+      for(var o=0;o<qObj.options.length;o++){
+        var opt = qObj.options[o];
+        var sel = (state.mcqChoice[qKey] === opt);
+        html += '<button type="button" class="optBtn' + (sel ? ' selected' : '') + '" data-mcq="' + esc(qKey) + '" data-opt="' + esc(opt) + '">' + markPhonics(esc(opt)) + '</button>';
+      }
+      html += '</div></div>';
+    }
+    return html;
+  }
+
+  function renderSection(page, sectionZeroBasedIndex){
+    var html = "";
+    html += '<h2 class="sectionTitle">' + markPhonics(esc(page.heading)) + '</h2>';
+    html += '<div class="muted">' + markPhonics(esc("Helper character: ")) + markPhonics(esc(page.helper)) + '</div>';
+    html += '<div class="divider"></div>';
+    html += '<div class="story">';
+    for(var i=0;i<page.story.length;i++){
+      html += '<p style="margin:0 0 10px 0;">' + markPhonics(esc(page.story[i])) + '</p>';
+    }
+    html += '</div>';
+
+    html += '<div class="bulletBox">';
+    for(var d=0;d<page.dialogue.length;d++){
+      html += '<div class="quote">' + markPhonics(esc(page.dialogue[d])) + '</div>';
+    }
+    html += '<ol style="margin:8px 0 0 18px;">';
+    for(var s=0;s<page.steps.length;s++){
+      html += '<li style="margin:0 0 8px 0;">' + markPhonics(esc(page.steps[s])) + '</li>';
+    }
+    html += '</ol>';
+    html += '<div class="quote" style="margin-top:10px;">' + markPhonics(esc(page.lesson)) + '</div>';
+    html += '</div>';
+
+    html += '<div class="divider"></div>';
+    html += '<div class="muted" style="margin-bottom:6px">' + markPhonics(esc("Multiple Choice Questions")) + '</div>';
+    html += renderMCQ(sectionZeroBasedIndex, page.mcq);
+
+    elContent.innerHTML = html;
+
+    var btns = elContent.querySelectorAll("button[data-mcq]");
+    for(var k=0;k<btns.length;k++){
+      btns[k].addEventListener("click", function(){
+        var key = this.getAttribute("data-mcq");
+        var opt = this.getAttribute("data-opt");
+        state.mcqChoice[key] = opt;
+        saveState();
+        render(false);
+      });
+    }
+  }
+
+  function renderGlossary(){
+    var matchPage = pages.find(function(p){ return p.type === "match"; });
+    var html = "";
+    html += '<h2 class="sectionTitle">' + markPhonics(esc("Glossary for City Bus Words")) + '</h2>';
+    html += '<div class="muted">' + markPhonics(esc("Simple meanings for words from the story and activities.")) + '</div>';
+    html += '<div class="divider"></div>';
+
+    // HARD RULE: glossary terms must be alphabetical A-Z
+    var sorted = matchPage.pairs.slice().sort(function(a,b){
+      var A = String(a[0] || "").toLowerCase();
+      var B = String(b[0] || "").toLowerCase();
+      if(A < B) return -1;
+      if(A > B) return 1;
+      return 0;
+    });
+
+    html += '<div class="glossGrid">';
+    for(var i=0;i<sorted.length;i++){
+      html += '<div class="glossItem"><div class="glossWord">' + markPhonics(esc(sorted[i][0])) + '</div><div class="glossDef">' + markPhonics(esc(sorted[i][1])) + '</div></div>';
+    }
+    html += '</div>';
+    elContent.innerHTML = html;
+  }
+
+  function findTokenLabelById(tokenId){
+    var sortPage = pages.find(function(p){ return p.type === "sort"; });
+    for(var i=0;i<sortPage.tokens.length;i++){
+      if(sortPage.tokens[i].id === tokenId) return sortPage.tokens[i].text;
+    }
+    var matchPage = pages.find(function(p){ return p.type === "match"; });
+    if(/^m\d+$/.test(tokenId)){
+      var idx = Number(tokenId.slice(1)) - 1;
+      if(idx >= 0 && idx < matchPage.pairs.length) return matchPage.pairs[idx][0];
+    }
+    return tokenId;
+  }
+
+  function removeTokenFromAllLocations(tokenId){
+    for(var k in state.sortLoc){
+      if(state.sortLoc[k] === tokenId) state.sortLoc[k] = "";
+    }
+    for(var m in state.matchLoc){
+      if(state.matchLoc[m] === tokenId) state.matchLoc[m] = "";
+    }
+  }
+
+  function handleDrop(tokenId, dropTarget){
+    var dtype = dropTarget.dataset.dropType;
+
+    if(dtype === "sortBank"){
+      removeTokenFromAllLocations(tokenId);
+      return;
+    }
+    if(dtype === "sortZone"){
+      var zoneName = dropTarget.dataset.zoneName;
+      removeTokenFromAllLocations(tokenId);
+      state.sortLoc[tokenId] = zoneName;
+      return;
+    }
+    if(dtype === "matchBank"){
+      removeTokenFromAllLocations(tokenId);
+      return;
+    }
+    if(dtype === "matchRow"){
+      var rowId = dropTarget.dataset.rowId;
+      removeTokenFromAllLocations(tokenId);
+      state.matchLoc[rowId] = tokenId;
+      return;
+    }
+  }
+
+  function renderSort(page){
+    var html = "";
+    html += '<h2 class="sectionTitle">' + markPhonics(esc(page.title)) + '</h2>';
+    html += '<div class="muted">' + markPhonics(esc(page.intro)) + '</div>';
+    html += '<div class="divider"></div>';
+
+    html += '<div class="sortWrap">';
+    html += '<div class="bankSticky">';
+    html += '<div class="muted" style="margin-bottom:8px">' + markPhonics(esc("Word bank")) + '</div>';
+    html += '<div class="bankZone" id="sortBank" data-drop-type="sortBank"></div>';
+    html += '</div>';
+
+    html += '<div class="zonesCard">';
+    html += '<div class="muted" style="margin-bottom:8px">' + markPhonics(esc("Zones")) + '</div>';
+    html += '<div class="zonesScroll" id="sortZonesScroll"></div>';
+    html += '</div>';
+    html += '</div>';
+
+    elContent.innerHTML = html;
+
+    var zonesScroll = document.getElementById("sortZonesScroll");
+    zonesScroll.innerHTML = "";
+
+    for(var z=0;z<page.zones.length;z++){
+      var zone = page.zones[z];
+      var zEl = document.createElement("div");
+      zEl.className = "zone";
+      zEl.innerHTML =
+        '<div class="zoneHeader"><div class="zoneTitle">' + markPhonics(esc(zone.name)) + '</div>' +
+        '<div class="zoneHint">' + markPhonics(esc(zone.hint)) + '</div></div>' +
+        '<div class="dropArea" data-drop-type="sortZone" data-zone-name="' + esc(zone.name) + '"></div>';
+      zonesScroll.appendChild(zEl);
+    }
+
+    var sortBank = document.getElementById("sortBank");
+    sortBank.innerHTML = "";
+
+    for(var t=0;t<page.tokens.length;t++){
+      var tok = page.tokens[t];
+      var placedZone = state.sortLoc[tok.id] || "";
+      var tokenEl = makeToken(tok.id, tok.text);
+
+      if(!placedZone){
+        sortBank.appendChild(tokenEl);
+      }else{
+        var dropAreas = zonesScroll.querySelectorAll('[data-drop-type="sortZone"]');
+        var placed = false;
+        for(var da=0;da<dropAreas.length;da++){
+          if(dropAreas[da].dataset.zoneName === placedZone){
+            dropAreas[da].appendChild(tokenEl);
+            placed = true;
+            break;
+          }
+        }
+        if(!placed) sortBank.appendChild(tokenEl);
+      }
+    }
+  }
+
+  function renderMatch(page){
+    var html = "";
+    html += '<h2 class="sectionTitle">' + markPhonics(esc(page.title)) + '</h2>';
+    html += '<div class="muted">' + markPhonics(esc(page.intro)) + '</div>';
+    html += '<div class="divider"></div>';
+
+    html += '<div class="matchWrap">';
+    html += '<div class="bankSticky">';
+    html += '<div class="muted" style="margin-bottom:8px">' + markPhonics(esc("Word bank")) + '</div>';
+    html += '<div class="bankZone" id="matchBank" data-drop-type="matchBank"></div>';
+    html += '</div>';
+
+    html += '<div class="defsCard">';
+    html += '<div class="muted" style="margin-bottom:8px">' + markPhonics(esc("Definitions")) + '</div>';
+    html += '<div class="defsScroll" id="matchDefsScroll"></div>';
+    html += '</div>';
+    html += '</div>';
+
+    elContent.innerHTML = html;
+
+    var defsScroll = document.getElementById("matchDefsScroll");
+    defsScroll.innerHTML = "";
+
+    for(var i=0;i<page.pairs.length;i++){
+      var rowId = "r" + String(i+1);
+      var def = page.pairs[i][1];
+
+      var pad = document.createElement("div");
+      pad.className = "matchPad";
+      pad.dataset.dropType = "matchRow";
+      pad.dataset.rowId = rowId;
+
+      var filledTokenId = state.matchLoc[rowId] || "";
+      if(filledTokenId) pad.classList.add("filled");
+
+      pad.innerHTML =
+        '<div class="def">' + markPhonics(esc(def)) + '</div>' +
+        '<div class="slot"></div>';
+
+      defsScroll.appendChild(pad);
+    }
+
+    var bank = document.getElementById("matchBank");
+    bank.innerHTML = "";
+
+    var placed = {};
+    for(var k in state.matchLoc){
+      if(state.matchLoc[k]) placed[state.matchLoc[k]] = true;
+    }
+
+    for(var j=0;j<page.pairs.length;j++){
+      var tid = "m" + String(j+1);
+      var label = page.pairs[j][0];
+      var tokenEl = makeToken(tid, label);
+      if(!placed[tid]) bank.appendChild(tokenEl);
+    }
+
+    var rows = defsScroll.querySelectorAll(".matchPad");
+    for(var r=0;r<rows.length;r++){
+      var rowId2 = rows[r].dataset.rowId;
+      var tokId = state.matchLoc[rowId2] || "";
+      if(tokId){
+        var slot = rows[r].querySelector(".slot");
+        if(slot){
+          slot.innerHTML = "";
+          slot.appendChild(makeToken(tokId, findTokenLabelById(tokId)));
+        }
+      }
+    }
+  }
+
+  function updateControlsFromState(){
+    inpStudent.value = state.studentId || "";
+    selTree.value = state.treeName || "";
+    inpDate.value = state.date || "";
+  }
+
+  function render(shouldUpdateControls){
+    try{
+      state.pageIndex = clamp(Number(state.pageIndex || 0), 0, TOTAL - 1);
+      if(shouldUpdateControls) updateControlsFromState();
+
+      var page = pages[state.pageIndex];
+      elPagePill.textContent = "Page " + String(state.pageIndex + 1) + " of " + String(TOTAL);
+
+      renderTabs();
+
+      btnPrev.disabled = (state.pageIndex === 0);
+      btnNext.disabled = (state.pageIndex === TOTAL - 1);
+
+      if(!page || !page.type){
+        setError("Loading error. Page data missing.");
+        return;
+      }
+
+      if(page.type === "intro") renderIntro(page);
+      else if(page.type === "section") renderSection(page, state.pageIndex - 1);
+      else if(page.type === "glossary") renderGlossary();
+      else if(page.type === "sort") renderSort(page);
+      else if(page.type === "match") renderMatch(page);
+      else setError("Loading error. Unknown page type.");
+
+    }catch(err){
+      setError("Loading error. " + (err && err.message ? err.message : "Unknown error"));
+    }
+  }
+
+  inpStudent.addEventListener("input", function(){ state.studentId = (inpStudent.value||"").trim(); saveState(); });
+  selTree.addEventListener("change", function(){ state.treeName = selTree.value || ""; saveState(); });
+  inpDate.addEventListener("change", function(){ state.date = inpDate.value || ""; saveState(); });
+
+  btnPrev.addEventListener("click", function(){ goToPage(state.pageIndex - 1); });
+  btnNext.addEventListener("click", function(){ goToPage(state.pageIndex + 1); });
+
+  btnReset.addEventListener("click", function(e){
+    if(!e.shiftKey){
+      alert("Hold SHIFT and click Reset to clear answers.");
+      return;
+    }
+    var ok = confirm("Reset will clear all answers on all pages. Continue?");
+    if(!ok) return;
+    state = defaultState();
+    saveState();
+    render(true);
+  });
+
+  function setHidden(id, value){
+    var v = (value === undefined || value === null) ? "" : String(value);
+    var el = document.getElementById(id);
+    if(!el){
+      // Fallback: many hidden Netlify inputs use name=, not id=
+      el = document.querySelector('input[name="' + id + '"]');
+    }
+    if(el) el.value = v;
+  }
+
+  function computeAssessments(){
+    var correctCount = 0;
+    var incorrectCount = 0;
+
+    var mcqIndex = 1;
+    for(var s=1;s<=5;s++){
+      var sec = pages[s];
+      for(var q=0;q<sec.mcq.length;q++){
+        var key = "mcq" + String(mcqIndex).padStart(2,"0");
+        var student = state.mcqChoice[key] || "";
+        var correct = sec.mcq[q].answer;
+        var result = "";
+        if(student){
+          result = (student === correct) ? "correct" : "incorrect";
+          if(result === "correct") correctCount++; else incorrectCount++;
+        }
+        setHidden("mcq" + String(mcqIndex).padStart(2,"0") + "_student", student);
+        setHidden("mcq" + String(mcqIndex).padStart(2,"0") + "_correct", correct);
+        setHidden("mcq" + String(mcqIndex).padStart(2,"0") + "_result", result);
+        mcqIndex++;
+      }
+    }
+
+    var sortPage = pages.find(function(p){ return p.type === "sort"; });
+    for(var i=0;i<sortPage.tokens.length;i++){
+      var tok = sortPage.tokens[i];
+      var studentZone = state.sortLoc[tok.id] || "";
+      var correctZone = tok.correctZone;
+      var result2 = "";
+      if(studentZone){
+        result2 = (studentZone === correctZone) ? "correct" : "incorrect";
+        if(result2 === "correct") correctCount++; else incorrectCount++;
+      }
+      var num = i+1;
+      setHidden("sort" + String(num).padStart(2,"0") + "_student", studentZone);
+      setHidden("sort" + String(num).padStart(2,"0") + "_correct", correctZone);
+      setHidden("sort" + String(num).padStart(2,"0") + "_result", result2);
+    }
+
+    var matchPage = pages.find(function(p){ return p.type === "match"; });
+    function labelForTokenId(tokenId){
+      if(!tokenId) return "";
+      if(/^m\d+$/.test(tokenId)){
+        var idx = Number(tokenId.slice(1)) - 1;
+        if(idx >= 0 && idx < matchPage.pairs.length) return matchPage.pairs[idx][0];
+      }
+      return "";
+    }
+    for(var r=0;r<matchPage.pairs.length;r++){
+      var rowId = "r" + String(r+1);
+      var studentTok = state.matchLoc[rowId] || "";
+      var studentWord = labelForTokenId(studentTok);
+      var correctWord = matchPage.pairs[r][0];
+      var result3 = "";
+      if(studentWord){
+        result3 = (studentWord === correctWord) ? "correct" : "incorrect";
+        if(result3 === "correct") correctCount++; else incorrectCount++;
+      }
+      var n = r+1;
+      setHidden("match" + String(n).padStart(2,"0") + "_student", studentWord);
+      setHidden("match" + String(n).padStart(2,"0") + "_correct", correctWord);
+      setHidden("match" + String(n).padStart(2,"0") + "_result", result3);
+    }
+
+    var denom = correctCount + incorrectCount;
+    var percent = denom ? Math.round((correctCount / denom) * 100) : 0;
+    return percent;
+  }
+
+  btnSubmit.addEventListener("click", function(){
+    state.studentId = (inpStudent.value||"").trim();
+    state.treeName = selTree.value || "";
+    state.date = inpDate.value || "";
+    saveState();
+
+    if(!state.studentId){ alert("Please enter Student ID."); return; }
+    if(!state.treeName){ alert("Please pick a Tree Name."); return; }
+    if(!state.date){ alert("Please pick a Date."); return; }
+
+    setHidden("f_student_id", state.studentId);
+    setHidden("f_tree_name", state.treeName);
+    setHidden("f_date", state.date);
+    setHidden("f_page_index", String(state.pageIndex));
+
+    var percent = computeAssessments();
+    setHidden("f_percent_hidden", String(percent));
+
+    var form = document.querySelector('form[name="bee-bender-bus-adventure"]');
+    if(!form){ showOverlay("error"); return; }
+
+    showOverlay("sending");
+    var data = new FormData(form);
+    var enc = new URLSearchParams();
+    data.forEach(function(v,k){ enc.append(k, v); });
+    fetch("/", { method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"}, body: enc.toString() })
+      .then(function(res){
+        if(res && (res.ok || res.status === 200 || res.status === 201)){
+          showOverlay("success");
+        }else{
+          showOverlay("error");
+        }
+      })
+      .catch(function(){ showOverlay("error"); });
+  });
+
+  // Boot sequence
+  updateControlsFromState();
+  render(true);
+})();
+</script>
+</body>
+</html>
